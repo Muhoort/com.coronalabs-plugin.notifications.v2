@@ -1,9 +1,10 @@
 framework module FirebaseInstallations {
-umbrella header "FirebaseInstallations-umbrella.h"
+umbrella header "FirebaseInstallations.h"
 export *
 module * { export * }
   link framework "Foundation"
   link framework "Security"
+  link framework "SystemConfiguration"
   link framework "UIKit"
   link "z"
 }

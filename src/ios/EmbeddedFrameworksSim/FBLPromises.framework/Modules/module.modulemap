@@ -1,5 +1,5 @@
-framework module PromisesObjC {
-umbrella header "PromisesObjC-umbrella.h"
+framework module FBLPromises {
+umbrella header "FBLPromises.h"
 export *
 module * { export * }
 }

@@ -1,9 +1,10 @@
 framework module FirebaseCore {
-umbrella header "FirebaseCore-umbrella.h"
+umbrella header "FirebaseCore.h"
 export *
 module * { export * }
   link framework "Foundation"
   link framework "Security"
+  link framework "SystemConfiguration"
   link framework "UIKit"
   link "z"
 }

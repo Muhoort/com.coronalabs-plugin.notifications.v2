@@ -21,7 +21,11 @@ modern notifications"), so both were dropped.
 
 - `willPresentNotification`: dispatches the event with state `active`; iOS
   shows no banner of its own and files the notification in Notification
-  Centre (`UNNotificationPresentationOptionList`, iOS 14+).
+  Centre (`UNNotificationPresentationOptionList`, iOS 14+). A notification
+  whose `custom` table has `presentInForeground = true` (Muhoort's event
+  reminders) gets iOS's own banner and sound as well, as calendar apps do:
+  a tap opens it through `didReceiveNotificationResponse` and clears it from
+  the list; dismissed, it stays there.
 - `didReceiveNotificationResponse` (the default action, a tap): dispatches the
   event with state `inactive`, as the old `didReceiveLocalNotification` did.
 - Both dispatch what the old path did: a push as `IPhoneRemoteNotificationEvent`,

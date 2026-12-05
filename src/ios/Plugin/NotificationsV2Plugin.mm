@@ -708,18 +708,35 @@ DispatchNotificationEvent( id<CoronaRuntime> runtime, UNNotification *notificati
 }
 
 // A notification arriving while the app is in the foreground: the app gets
-// it as an "active" event (and shows it its own way). iOS shows no banner of
-// its own; the notification is still filed in Notification Centre (List),
-// as on Android, where it stays in the tray.
+// it as an "active" event. By default iOS shows no banner of its own (the app
+// shows it its own way) and files it in Notification Centre (List).
+// A notification whose custom table has presentInForeground = true (Muhoort's
+// event reminders) is shown as it would be with the app closed (banner,
+// sound, filed), as calendar apps do: tapping the banner comes back through
+// didReceiveNotificationResponse below and iOS takes it off the list;
+// dismissed or ignored, it stays there.
+static BOOL PresentInForeground( UNNotification *notification )
+{
+	id flag = notification.request.content.userInfo[@"presentInForeground"];
+	return [flag respondsToSelector:@selector(boolValue)] && [flag boolValue];
+}
+
 - (void)userNotificationCenter:(UNUserNotificationCenter *)center
 	   willPresentNotification:(UNNotification *)notification
 		 withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler
 {
 	DispatchNotificationEvent( self.coronaRuntime, notification, NotificationEvent::kActive );
-	if ( @available( iOS 14.0, * ) ) {
-		completionHandler( UNNotificationPresentationOptionList );
+	if ( ! PresentInForeground( notification ) ) {
+		if ( @available( iOS 14.0, * ) ) {
+			completionHandler( UNNotificationPresentationOptionList );
+		} else {
+			completionHandler( UNNotificationPresentationOptionNone );
+		}
+	} else if ( @available( iOS 14.0, * ) ) {
+		completionHandler( UNNotificationPresentationOptionBanner | UNNotificationPresentationOptionList
+			| UNNotificationPresentationOptionSound );
 	} else {
-		completionHandler( UNNotificationPresentationOptionNone );
+		completionHandler( UNNotificationPresentationOptionAlert | UNNotificationPresentationOptionSound );
 	}
 }
 

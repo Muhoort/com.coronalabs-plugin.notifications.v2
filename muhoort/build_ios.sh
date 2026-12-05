@@ -39,10 +39,14 @@ LIB="$ROOT/build/Release-iphoneos/libNotificationsV2Plugin.a"
 
 # Checks: arm64, the plugin's entry point, and the fix (the two delegate methods)
 lipo -info "$LIB"
-nm -g "$LIB" | grep -q "_luaopen_plugin_notifications_v2" || { echo "::error::No luaopen_plugin_notifications_v2"; exit 1; }
+# (into a variable first: grep -q stops reading early and, with pipefail,
+# the producer's broken pipe would fail the check)
+SYMS="$(nm -g "$LIB" 2>/dev/null || true)"
+STRS="$(strings "$LIB")"
+grep -q "_luaopen_plugin_notifications_v2" <<<"$SYMS" || { echo "::error::No luaopen_plugin_notifications_v2"; exit 1; }
 for m in "userNotificationCenter:willPresentNotification:withCompletionHandler:" \
          "userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:"; do
-    strings "$LIB" | grep -qF "$m" || { echo "::error::The library lacks $m"; exit 1; }
+    grep -qF "$m" <<<"$STRS" || { echo "::error::The library lacks $m"; exit 1; }
     echo "has $m"
 done
 

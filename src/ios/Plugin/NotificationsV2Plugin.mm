@@ -666,62 +666,77 @@ NotificationsV2Plugin::cancelNotification( lua_State *L )
 // ============================================================================
 
 @implementation CoronaNotificationsPluginDelegate
-/*
-//TODO: Migrate to modern notifications for iOS10+
+// Muhoort fork: the two UNUserNotificationCenterDelegate methods, which
+// upstream had commented out ("TODO: Migrate to modern notifications").
+// registerForPushNotifications makes this object the notification centre's
+// delegate, and from then on iOS hands every notification that arrives
+// while the app is open, and every tap, to these two methods only (the
+// UIApplicationDelegate ones in CoronaNotificationsDelegate.mm are no
+// longer called). Without them the app got no "notification" event on a
+// tap or an arrival. They dispatch the same events the old path did:
+// "local" with the notification's title, alert and custom, or "remote".
 
-// Receive displayed notifications for iOS 10 devices.
-// Handle incoming notification messages while app is in the foreground.
-- (void)userNotificationCenter:(UNUserNotificationCenter *)center
-	   willPresentNotification:(UNNotification *)notification
-		 withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler {
-	
-	NSDictionary *userInfo = [[[notification request] content] userInfo];
-	if(userInfo) {
-		if([notification.request.trigger isKindOfClass:[UNPushNotificationTrigger class]]) {
-			
-			IPhoneRemoteNotificationEvent event(
-												userInfo,
-												IPhoneNotificationEvent::ToApplicationState( [UIApplication sharedApplication].applicationState )
-												);
-			event.Dispatch( self.coronaRuntime.L );
-			
-#if PLUGIN_FIREBASE
-			[[FIRMessaging messaging] appDidReceiveMessage:userInfo];
-#endif
-		} else {
-			IPhoneLocalNotificationEvent event(
-											   notification,
-											   IPhoneNotificationEvent::ToApplicationState( [UIApplication sharedApplication].applicationState )
-											   );
-			event.Dispatch( self.coronaRuntime.L );
-		}
-	}
-	
-	// Change this to your preferred presentation option
-	completionHandler(UNNotificationPresentationOptionBadge | UNNotificationPresentationOptionAlert);
-}
+// The Lua event for a notification: "remote" for a push, "local" otherwise.
+// A local one goes through IPhoneLocalNotificationEvent as before, from a
+// UILocalNotification carrying the request's content (the fields its Push()
+// reads), so Lua sees exactly what the old path gave it.
+static void
+DispatchNotificationEvent( id<CoronaRuntime> runtime, UNNotification *notification, NotificationEvent::ApplicationState state )
+{
+	if ( ! runtime || ! notification ) { return; }
+	UNNotificationContent *content = notification.request.content;
+	NSDictionary *userInfo = content.userInfo;
 
-// Handle notification messages after display notification is tapped by the user.
-- (void)userNotificationCenter:(UNUserNotificationCenter *)center
-didReceiveNotificationResponse:(UNNotificationResponse *)response
-		 withCompletionHandler:(void(^)(void))completionHandler {
-	NSDictionary *userInfo = [[[[response notification] request] content ] userInfo];
-	
-	if(userInfo) {
-		IPhoneRemoteNotificationEvent event(
-											userInfo,
-											IPhoneNotificationEvent::ToApplicationState( [UIApplication sharedApplication].applicationState )
-											);
-		event.Dispatch( self.coronaRuntime.L );
-		
+	if ( [notification.request.trigger isKindOfClass:[UNPushNotificationTrigger class]] )
+	{
 #if PLUGIN_FIREBASE
 		[[FIRMessaging messaging] appDidReceiveMessage:userInfo];
 #endif
+		IPhoneRemoteNotificationEvent event( userInfo, state );
+		event.Dispatch( runtime.L );
 	}
+	else
+	{
+		UILocalNotification *local = [[UILocalNotification alloc] init];
+		local.alertTitle = content.title;
+		local.alertBody = content.body;
+		local.userInfo = userInfo;
+		local.applicationIconBadgeNumber = [content.badge integerValue];
+		IPhoneLocalNotificationEvent event( local, state );
+		event.Dispatch( runtime.L );
+	}
+}
 
+// A notification arriving while the app is in the foreground: the app gets
+// it as an "active" event (and shows it its own way). iOS shows no banner of
+// its own; the notification is still filed in Notification Centre (List),
+// as on Android, where it stays in the tray.
+- (void)userNotificationCenter:(UNUserNotificationCenter *)center
+	   willPresentNotification:(UNNotification *)notification
+		 withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler
+{
+	DispatchNotificationEvent( self.coronaRuntime, notification, NotificationEvent::kActive );
+	if ( @available( iOS 14.0, * ) ) {
+		completionHandler( UNNotificationPresentationOptionList );
+	} else {
+		completionHandler( UNNotificationPresentationOptionNone );
+	}
+}
+
+// A notification tapped (the default action): "inactive", as the old
+// didReceiveLocalNotification reported a tap (the app is coming forward),
+// whatever the application's state reads at this moment. Other actions
+// (dismissing, when a category asks for it) send nothing.
+- (void)userNotificationCenter:(UNUserNotificationCenter *)center
+didReceiveNotificationResponse:(UNNotificationResponse *)response
+		 withCompletionHandler:(void(^)(void))completionHandler
+{
+	if ( [response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier] )
+	{
+		DispatchNotificationEvent( self.coronaRuntime, response.notification, NotificationEvent::kInactive );
+	}
 	completionHandler();
 }
-*/
 
 #if PLUGIN_FIREBASE
 

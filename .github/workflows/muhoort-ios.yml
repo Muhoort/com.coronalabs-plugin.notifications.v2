@@ -1,0 +1,49 @@
+# Muhoort fork: builds the iPhone archive of plugin.notifications.v2 (the
+# plain variant, without Firebase, as upstream's release 2023.3693-iphone.tgz
+# is) from src/ios, with the fix in src/ios/Plugin/NotificationsV2Plugin.mm.
+# The archive is kept with the run; given a tag, it also becomes a release
+# asset, which the Muhoort app's iOS build downloads (MuhoortApp
+# tools/ios-build/plugins.sh). See MUHOORT.md.
+name: Muhoort iOS build
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "src/ios/**"
+      - "muhoort/**"
+      - ".github/workflows/muhoort-ios.yml"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag for the archive (e.g. muhoort-1); empty = only keep it with the run"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      SOLAR2D_BUILD: "2026.3736"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: bash muhoort/build_ios.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin.notifications.v2-iphone
+          path: dist/
+      - name: Release
+        if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release create "$TAG" dist/iphone.tgz \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$TAG (Muhoort fork, iPhone)" \
+            --notes "plugin.notifications.v2 for iPhone, built from $GITHUB_SHA with Solar2D $SOLAR2D_BUILD headers. See MUHOORT.md."

@@ -680,10 +680,12 @@ NotificationsV2Plugin::cancelNotification( lua_State *L )
 // A local one goes through IPhoneLocalNotificationEvent as before, from a
 // UILocalNotification carrying the request's content (the fields its Push()
 // reads), so Lua sees exactly what the old path gave it.
-static void
+// Returns true when the app's listener returned true (it showed the
+// notification itself).
+static bool
 DispatchNotificationEvent( id<CoronaRuntime> runtime, UNNotification *notification, NotificationEvent::ApplicationState state )
 {
-	if ( ! runtime || ! notification ) { return; }
+	if ( ! runtime || ! notification ) { return false; }
 	UNNotificationContent *content = notification.request.content;
 	NSDictionary *userInfo = content.userInfo;
 
@@ -693,7 +695,7 @@ DispatchNotificationEvent( id<CoronaRuntime> runtime, UNNotification *notificati
 		[[FIRMessaging messaging] appDidReceiveMessage:userInfo];
 #endif
 		IPhoneRemoteNotificationEvent event( userInfo, state );
-		event.Dispatch( runtime.L );
+		return event.DispatchHandled( runtime.L );
 	}
 	else
 	{
@@ -703,13 +705,15 @@ DispatchNotificationEvent( id<CoronaRuntime> runtime, UNNotification *notificati
 		local.userInfo = userInfo;
 		local.applicationIconBadgeNumber = [content.badge integerValue];
 		IPhoneLocalNotificationEvent event( local, state );
-		event.Dispatch( runtime.L );
+		return event.DispatchHandled( runtime.L );
 	}
 }
 
 // A notification arriving while the app is in the foreground: the app gets
-// it as an "active" event. By default iOS shows no banner of its own (the app
-// shows it its own way) and files it in Notification Centre (List).
+// it as an "active" event. When its listener returns true it has shown the
+// notification itself, and iOS neither shows nor files it (None). Otherwise
+// by default iOS shows no banner of its own and files it in Notification
+// Centre (List), to be tapped later.
 // A notification whose custom table has presentInForeground = true (Muhoort's
 // event reminders) is shown as it would be with the app closed (banner,
 // sound, filed), as calendar apps do: tapping the banner comes back through
@@ -725,8 +729,10 @@ static BOOL PresentInForeground( UNNotification *notification )
 	   willPresentNotification:(UNNotification *)notification
 		 withCompletionHandler:(void (^)(UNNotificationPresentationOptions))completionHandler
 {
-	DispatchNotificationEvent( self.coronaRuntime, notification, NotificationEvent::kActive );
-	if ( ! PresentInForeground( notification ) ) {
+	bool shownByApp = DispatchNotificationEvent( self.coronaRuntime, notification, NotificationEvent::kActive );
+	if ( shownByApp ) {
+		completionHandler( UNNotificationPresentationOptionNone );
+	} else if ( ! PresentInForeground( notification ) ) {
 		if ( @available( iOS 14.0, * ) ) {
 			completionHandler( UNNotificationPresentationOptionList );
 		} else {

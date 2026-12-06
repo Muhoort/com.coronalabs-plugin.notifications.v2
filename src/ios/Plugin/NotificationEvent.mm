@@ -78,6 +78,20 @@ NotificationEvent::Dispatch( lua_State *L ) const
 	CoronaLuaDoCall( L, nargs, 0 );
 }
 
+bool
+NotificationEvent::DispatchHandled( lua_State *L ) const
+{
+	int top = lua_gettop( L );
+	int nargs = PrepareDispatch( L );
+	bool handled = false;
+	if ( 0 == CoronaLuaDoCall( L, nargs, 1 ) )
+	{
+		handled = lua_toboolean( L, -1 );
+	}
+	lua_settop( L, top );
+	return handled;
+}
+
 const char*
 NotificationEvent::Name() const
 {

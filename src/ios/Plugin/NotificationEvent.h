@@ -49,6 +49,9 @@ class NotificationEvent
 	
 	public:
 		virtual void Dispatch( lua_State *L ) const;
+		// Muhoort fork: as Dispatch, and true when a listener returned true
+		// (Runtime:dispatchEvent's result)
+		bool DispatchHandled( lua_State *L ) const;
 
 	private:
 		uint8_t fType;

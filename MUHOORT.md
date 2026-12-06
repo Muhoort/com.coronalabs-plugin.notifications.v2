@@ -34,9 +34,18 @@ modern notifications"), so both were dropped.
 ## Build and use
 
 - `.github/workflows/muhoort-ios.yml` runs `muhoort/build_ios.sh` on a Mac:
-  Solar2D's headers from the Solar2D download, the plain (no Firebase) target
-  for arm64, checks, and `dist/iphone.tgz` (`libNotificationsV2Plugin.a` +
-  `metadata.lua`, laid out as upstream's `2023.3693-iphone.tgz`).
+  Solar2D's headers from the Solar2D download, both targets for arm64,
+  checks, and two archives:
+  - `dist/iphone.tgz`: the **Firebase** variant, the one the app uses
+    (`libNotificationsV2Plugin.firebase.a`, the static Firebase frameworks of
+    `src/ios/EmbeddedFrameworks`, `metadata.firebase.lua` as `metadata.lua`,
+    as upstream's `src/ios/build.sh` lays out `BuiltPlugin/Firebase/iphone`).
+    The app registers with `useFCM = true` and the server sends through
+    Firebase; without Firebase linked the plugin turns `useFCM` off and the
+    phone's Apple token is refused by Firebase, so no push arrives
+    (muhoort-1 and -2, and upstream's GitHub release, were plain).
+  - `dist/iphone-plain.tgz`: the plain variant (`libNotificationsV2Plugin.a` +
+    `metadata.lua`, as upstream's `2023.3693-iphone.tgz`).
 - Run it by hand with a tag (e.g. `muhoort-1`) to publish the archive as a
   release asset. The app's iOS build (MuhoortApp `tools/ios-build/plugins.sh`)
   downloads it to `~/Solar2DPlugins/com.coronalabs/plugin.notifications.v2/iphone/data.tgz`.

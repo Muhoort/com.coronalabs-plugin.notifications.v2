@@ -43,7 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          gh release create "$TAG" dist/iphone.tgz \
+          gh release create "$TAG" dist/iphone.tgz dist/iphone-plain.tgz \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "$TAG (Muhoort fork, iPhone)" \
-            --notes "plugin.notifications.v2 for iPhone, built from $GITHUB_SHA with Solar2D $SOLAR2D_BUILD headers. See MUHOORT.md."
+            --notes "plugin.notifications.v2 for iPhone, built from $GITHUB_SHA with Solar2D $SOLAR2D_BUILD headers: iphone.tgz = the Firebase variant (the app's), iphone-plain.tgz = without Firebase. See MUHOORT.md."

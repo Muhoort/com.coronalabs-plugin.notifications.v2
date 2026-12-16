@@ -69,6 +69,8 @@ check_lib "$OUTDIR/libNotificationsV2Plugin.a"
 check_lib "$OUTDIR/libNotificationsV2Plugin.firebase.a"
 FSYMS="$(nm "$OUTDIR/libNotificationsV2Plugin.firebase.a" 2>/dev/null || true)"
 grep -q "OBJC_CLASS_\$_FIRMessaging" <<<"$FSYMS" || { echo "::error::The Firebase library doesn't use FIRMessaging"; exit 1; }
+# T106: it names FIRAnalytics, so the app's link keeps FirebaseAnalytics
+grep -q "OBJC_CLASS_\$_FIRAnalytics" <<<"$FSYMS" || { echo "::error::The Firebase library doesn't name FIRAnalytics"; exit 1; }
 echo "ok the Firebase library uses FIRMessaging"
 
 OUT="$ROOT/dist"

@@ -22,6 +22,7 @@
 #if PLUGIN_FIREBASE
 #import <FirebaseCore/FirebaseCore.h>
 #import <FirebaseMessaging/FirebaseMessaging.h>
+#import <FirebaseAnalytics/FirebaseAnalytics.h>
 #endif
 #import <UserNotifications/UserNotifications.h> // iOS 10+
 
@@ -355,6 +356,10 @@ NotificationsV2Plugin::registerForPushNotifications(lua_State *L)
         if([FIRApp defaultApp] == NULL){
             [FIRApp configureWithOptions:firOptions];
         }
+        // Muhoort (T106): name FIRAnalytics here so the linker keeps
+        // FirebaseAnalytics in the app (plugin.muhoortauth's logEvent finds it
+        // at run time by name, which the linker can't see)
+        (void)[FIRAnalytics class];
     }
 #endif
     

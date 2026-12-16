@@ -7,13 +7,13 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>GoogleAppMeasurementIdentitySupport</string>
+	<string>FirebaseAnalytics</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.google.GoogleAppMeasurementIdentitySupport</string>
+	<string>com.google.FirebaseAnalytics</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>GoogleAppMeasurementIdentitySupport</string>
+	<string>FirebaseAnalytics</string>
 	<key>CFBundlePackageType</key>
 	<string>FMWK</string>
 	<key>CFBundleShortVersionString</key>
